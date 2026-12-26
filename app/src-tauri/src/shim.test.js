@@ -255,7 +255,7 @@ async function main() {
     world.document.body.appendChild(external);
     dispatch(external, { type: 'click', target: external });
     check('open_external called for an external link',
-      world.invokes.some((entry) => entry.command === 'open_external' && entry.payload.url.indexOf('github.com') !== -1));
+      world.invokes.some((entry) => entry.command === 'open_external' && entry.payload.url === 'https://github.com/ToolsBoXCompany/ToolsBoXMachine'));
 
     const internal = new FakeElement('a');
     internal.setAttribute('href', '/tools/blur/blur.html');
