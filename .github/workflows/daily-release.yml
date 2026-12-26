@@ -310,7 +310,7 @@ jobs:
           cat artifacts/checksums.txt
 
       - name: Upload the Linux packages
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: linux-packages
           path: artifacts/
@@ -408,7 +408,7 @@ jobs:
           cp "$EXE" artifacts/
 
       - name: Upload the Windows installer
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: windows-installer
           path: artifacts/
