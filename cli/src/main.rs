@@ -6,7 +6,7 @@ use std::process::Command;
 
 use ui::Ui;
 
-const API_URL: &str = "https://api.github.com/repos/RackRunner1/ToolsBoXApp/releases/latest";
+const API_URL: &str = "https://api.github.com/repos/ToolsBoXCompany/ToolsBoXApp/releases/latest";
 
 fn finish_error(ui: &Ui, outro: &str, message: &str) -> i32 {
     ui.error(message);
@@ -497,7 +497,7 @@ fn parse_latest_release(doc: &str) -> Result<(String, String), String> {
     parse_latest_release_for(doc, ".rpm")
 }
 
-const DOWNLOAD_URL_PREFIX: &str = "https://github.com/RackRunner1/ToolsBoXApp/releases/";
+const DOWNLOAD_URL_PREFIX: &str = "https://github.com/ToolsBoXCompany/ToolsBoXApp/releases/";
 
 fn is_allowed_download_url(url: &str) -> bool {
     url.starts_with(DOWNLOAD_URL_PREFIX)
@@ -1304,10 +1304,10 @@ mod tests {
 
     #[test]
     fn binds_assets_to_the_exact_release_tag() {
-        let base = "https://github.com/RackRunner1/ToolsBoXApp/releases/download/20261225/";
+        let base = "https://github.com/ToolsBoXCompany/ToolsBoXApp/releases/download/20261225/";
         let checksums = format!("{base}checksums.txt");
         assert!(ensure_release_asset_url(&checksums, "20261225", "checksums.txt").is_ok());
-        let other_tag = "https://github.com/RackRunner1/ToolsBoXApp/releases/download/20261224/checksums.txt";
+        let other_tag = "https://github.com/ToolsBoXCompany/ToolsBoXApp/releases/download/20261224/checksums.txt";
         assert!(ensure_release_asset_url(other_tag, "20261225", "checksums.txt").is_err());
         assert!(ensure_release_asset_url("https://example.com/checksums.txt", "20261225", "checksums.txt").is_err());
         assert!(ensure_release_asset_url(&format!("{base}other.txt"), "20261225", "checksums.txt").is_err());
@@ -1427,24 +1427,24 @@ mod tests {
     #[test]
     fn accepts_only_trusted_release_urls() {
         assert!(is_allowed_download_url(
-            "https://github.com/RackRunner1/ToolsBoXApp/releases/download/20261224/app.rpm"
+            "https://github.com/ToolsBoXCompany/ToolsBoXApp/releases/download/20261224/app.rpm"
         ));
         assert!(!is_allowed_download_url(
-            "http://github.com/RackRunner1/ToolsBoXApp/releases/download/20261224/app.rpm"
+            "http://github.com/ToolsBoXCompany/ToolsBoXApp/releases/download/20261224/app.rpm"
         ));
         assert!(!is_allowed_download_url(
-            "https://github.com.evil.example/RackRunner1/ToolsBoXApp/releases/download/20261224/app.rpm"
+            "https://github.com.evil.example/ToolsBoXCompany/ToolsBoXApp/releases/download/20261224/app.rpm"
         ));
         assert!(!is_allowed_download_url("https://example.com/app.rpm"));
         assert!(!is_allowed_download_url(
-            "https://github.com/RackRunner1/ToolsBoXApp/releases/download/../../evil"
+            "https://github.com/ToolsBoXCompany/ToolsBoXApp/releases/download/../../evil"
         ));
     }
 
     #[test]
     fn validates_release_asset_names() {
         let trusted_url =
-            "https://github.com/RackRunner1/ToolsBoXApp/releases/download/20261224/toolsboxapp.rpm";
+            "https://github.com/ToolsBoXCompany/ToolsBoXApp/releases/download/20261224/toolsboxapp.rpm";
         assert_eq!(release_file_name(trusted_url, "fallback.rpm").unwrap(), "toolsboxapp.rpm");
         assert_eq!(
             release_file_name("https://example.com/", "fallback.rpm").unwrap(),

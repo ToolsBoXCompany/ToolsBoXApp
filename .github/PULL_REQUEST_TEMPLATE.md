@@ -20,7 +20,7 @@
 ## Scope
 
 <!-- Which part of the project is affected? (e.g., app/Tauri, CLI, packaging, scripts, CI, docs) -->
-<!-- Note: content changes belong in RackRunner1/ToolsBoXMachine, not in contents/ or app/web/. -->
+<!-- Note: content changes belong in ToolsBoXCompany/ToolsBoXMachine, not in contents/ or app/web/. -->
 
 ## How to Test
 

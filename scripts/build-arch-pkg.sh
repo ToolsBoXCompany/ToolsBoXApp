@@ -64,7 +64,7 @@ cat > "$STAGING/.PKGINFO" <<EOF
 pkgname = $PKGNAME
 pkgver = $VERSION-$PKGREL
 pkgdesc = Desktop toolbox (ToolsBoXMachine content)
-url = https://github.com/RackRunner1/ToolsBoXApp
+url = https://github.com/ToolsBoXCompany/ToolsBoXApp
 builddate = $BUILD_DATE
 packager = ToolsBoXApp CI
 size = $SIZE

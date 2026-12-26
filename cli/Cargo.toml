@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Terminal companion for ToolsBoXApp: update and uninstall commands"
 authors = ["RackRunner"]
 license = "Unlicense"
-repository = "https://github.com/RackRunner1/ToolsBoXApp"
+repository = "https://github.com/ToolsBoXCompany/ToolsBoXApp"
 edition = "2021"
 rust-version = "1.77.2"
 

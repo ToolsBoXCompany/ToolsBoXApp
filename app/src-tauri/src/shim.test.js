@@ -250,7 +250,7 @@ async function main() {
     await tick();
 
     const external = new FakeElement('a');
-    external.setAttribute('href', 'https://github.com/RackRunner1/ToolsBoXMachine');
+    external.setAttribute('href', 'https://github.com/ToolsBoXCompany/ToolsBoXMachine');
     external.setAttribute('target', '_blank');
     world.document.body.appendChild(external);
     dispatch(external, { type: 'click', target: external });

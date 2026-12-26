@@ -26,7 +26,7 @@ while [ $# -gt 0 ]; do
 done
 
 if [ -z "$VERSION" ] || [ -z "$TAG" ]; then
-  LATEST_JSON="$(curl -fsSL https://api.github.com/repos/RackRunner1/ToolsBoXApp/releases/latest)"
+  LATEST_JSON="$(curl -fsSL https://api.github.com/repos/ToolsBoXCompany/ToolsBoXApp/releases/latest)"
   TAG="$(echo "$LATEST_JSON" | grep -m1 '"tag_name":' | cut -d '"' -f 4)"
   PKG_NAME="$(echo "$LATEST_JSON" | grep -o 'toolsboxapp-[0-9.]\+-[0-9]\+-x86_64\.pkg\.tar\.zst' | head -n1)"
   VERSION="$(echo "$PKG_NAME" | sed -E 's/toolsboxapp-([0-9.]+)-[0-9]+-x86_64\.pkg\.tar\.zst/\1/')"
@@ -50,7 +50,7 @@ echo "Updating AUR package toolsboxapp-bin to version $VERSION (tag $TAG)..."
 if [ -n "$PKG_PATH" ] && [ -f "$PKG_PATH" ]; then
   TAR_SHA256="$(sha256sum "$PKG_PATH" | cut -d' ' -f1)"
 else
-  CHECKSUMS_URL="https://github.com/RackRunner1/ToolsBoXApp/releases/download/${TAG}/checksums.txt"
+  CHECKSUMS_URL="https://github.com/ToolsBoXCompany/ToolsBoXApp/releases/download/${TAG}/checksums.txt"
   CHECKSUMS="$(curl -fsSL --proto '=https' --proto-redir '=https' "$CHECKSUMS_URL")"
   EXPECTED_TAR="toolsboxapp-${VERSION}-1-x86_64.pkg.tar.zst"
   TAR_SHA256="$(printf '%s\n' "$CHECKSUMS" | awk -v name="$EXPECTED_TAR" '$2 == name { print $1; exit }')"
@@ -63,16 +63,16 @@ printf '%s' "$TAR_SHA256" | grep -Eq '^[0-9a-f]{64}$' \
 printf '%s' "$LICENSE_SHA256" | grep -Eq '^[0-9a-f]{64}$' \
   || { echo "Could not determine a valid SHA256 for LICENSE" >&2; exit 1; }
 
-LICENSE_URL="https://raw.githubusercontent.com/RackRunner1/ToolsBoXApp/${TAG}/LICENSE"
+LICENSE_URL="https://raw.githubusercontent.com/ToolsBoXCompany/ToolsBoXApp/${TAG}/LICENSE"
 
 cat > "$PKGBUILD" <<EOF
-# Maintainer: RackRunner1 <https://github.com/RackRunner1>
+# Maintainer: ToolsBoXCompany <https://github.com/ToolsBoXCompany>
 pkgname=toolsboxapp-bin
 pkgver=${VERSION}
 pkgrel=1
 pkgdesc="Desktop toolbox (ToolsBoXMachine content)"
 arch=('x86_64')
-url="https://github.com/RackRunner1/ToolsBoXApp"
+url="https://github.com/ToolsBoXCompany/ToolsBoXApp"
 license=('Unlicense')
 depends=('glibc' 'gcc-libs' 'gtk3' 'libsoup3' 'webkit2gtk-4.1' 'curl' 'hicolor-icon-theme')
 provides=('toolsboxapp')
@@ -80,7 +80,7 @@ conflicts=('toolsboxapp')
 options=('!debug')
 
 _tag="${TAG}"
-source_x86_64=("https://github.com/RackRunner1/ToolsBoXApp/releases/download/\${_tag}/toolsboxapp-\${pkgver}-\${pkgrel}-\${CARCH}.pkg.tar.zst"
+source_x86_64=("https://github.com/ToolsBoXCompany/ToolsBoXApp/releases/download/\${_tag}/toolsboxapp-\${pkgver}-\${pkgrel}-\${CARCH}.pkg.tar.zst"
                "LICENSE::${LICENSE_URL}")
 sha256sums_x86_64=('${TAR_SHA256}'
                   '${LICENSE_SHA256}')
@@ -96,7 +96,7 @@ pkgbase = toolsboxapp-bin
 	pkgdesc = Desktop toolbox (ToolsBoXMachine content)
 	pkgver = ${VERSION}
 	pkgrel = 1
-	url = https://github.com/RackRunner1/ToolsBoXApp
+	url = https://github.com/ToolsBoXCompany/ToolsBoXApp
 	arch = x86_64
 	license = Unlicense
 	depends = glibc
@@ -109,7 +109,7 @@ pkgbase = toolsboxapp-bin
 	provides = toolsboxapp
 	conflicts = toolsboxapp
 	options = !debug
-	source_x86_64 = https://github.com/RackRunner1/ToolsBoXApp/releases/download/${TAG}/toolsboxapp-${VERSION}-1-x86_64.pkg.tar.zst
+	source_x86_64 = https://github.com/ToolsBoXCompany/ToolsBoXApp/releases/download/${TAG}/toolsboxapp-${VERSION}-1-x86_64.pkg.tar.zst
 	source_x86_64 = LICENSE::${LICENSE_URL}
 	sha256sums_x86_64 = ${TAR_SHA256}
 	sha256sums_x86_64 = ${LICENSE_SHA256}
@@ -127,8 +127,8 @@ if [ "$DO_PUSH" = "true" ]; then
   cp "$PKGBUILD" "$SRCINFO" "$TMP_AUR/"
   (
     cd "$TMP_AUR"
-    git config user.name "RackRunner1"
-    git config user.email "rackrunner1@users.noreply.github.com"
+    git config user.name "ToolsBoXCompany"
+    git config user.email "toolsboxcompany@users.noreply.github.com"
     git add PKGBUILD .SRCINFO
     if git diff --cached --quiet; then
       echo "AUR is already up-to-date."

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SOURCE_REPO="https://github.com/RackRunner1/ToolsBoXMachine.git"
+SOURCE_REPO="https://github.com/ToolsBoXCompany/ToolsBoXMachine.git"
 BRANCH="main"
 DEST=""
 SOURCE_PATH=""
@@ -132,7 +132,7 @@ import sys
 
 info_path, source_repo, source_sha, branch, synced_at, source_path = sys.argv[1:7]
 data = {
-    "source": "RackRunner1/ToolsBoXMachine",
+    "source": "ToolsBoXCompany/ToolsBoXMachine",
     "sourceRepo": source_repo,
     "sourcePath": source_path or None,
     "sourceSha": source_sha,

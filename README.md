@@ -46,13 +46,13 @@ paru -S toolsboxapp-bin
 ### Option 3: Windows
 
 1. Download the `-setup.exe` installer from the
-   [latest release](https://github.com/RackRunner1/ToolsBoXApp/releases/latest).
+   [latest release](https://github.com/ToolsBoXCompany/ToolsBoXApp/releases/latest).
 2. Run it and follow the instructions.
 
 ### Option 4: Manual
 
 1. Download the package for your system from the
-   [latest release](https://github.com/RackRunner1/ToolsBoXApp/releases/latest):
+   [latest release](https://github.com/ToolsBoXCompany/ToolsBoXApp/releases/latest):
    the `.deb` file for Debian/Ubuntu, the `.rpm` file for Fedora/Red Hat,
    the `.pkg.tar.zst` file for Arch Linux, the `.AppImage` file for any other
    Linux distribution, or the `-setup.exe` file for Windows.
@@ -74,11 +74,11 @@ paru -S toolsboxapp-bin
 
 | Topic | Where |
 | --- | --- |
-| Ideas | [GitHub Discussions](https://github.com/RackRunner1/ToolsBoXMachine/discussions) on `RackRunner1/ToolsBoXMachine` |
-| Help and other questions | [GitHub Discussions](https://github.com/RackRunner1/ToolsBoXMachine/discussions) on `RackRunner1/ToolsBoXMachine` |
-| Bugs | [Issues](https://github.com/RackRunner1/ToolsBoXApp/issues) on `RackRunner1/ToolsBoXApp` |
-| Fixes and features | [Pull requests](https://github.com/RackRunner1/ToolsBoXApp/pulls) on `RackRunner1/ToolsBoXApp` |
-| Security reports | Email [security@tbxm.org](mailto:security@tbxm.org) or use the [Security tab](https://github.com/RackRunner1/ToolsBoXApp/security) of `RackRunner1/ToolsBoXApp` |
+| Ideas | [GitHub Discussions](https://github.com/ToolsBoXCompany/ToolsBoXMachine/discussions) on `ToolsBoXCompany/ToolsBoXMachine` |
+| Help and other questions | [GitHub Discussions](https://github.com/ToolsBoXCompany/ToolsBoXMachine/discussions) on `ToolsBoXCompany/ToolsBoXMachine` |
+| Bugs | [Issues](https://github.com/ToolsBoXCompany/ToolsBoXApp/issues) on `ToolsBoXCompany/ToolsBoXApp` |
+| Fixes and features | [Pull requests](https://github.com/ToolsBoXCompany/ToolsBoXApp/pulls) on `ToolsBoXCompany/ToolsBoXApp` |
+| Security reports | Email [security@tbxm.org](mailto:security@tbxm.org) or use the [Security tab](https://github.com/ToolsBoXCompany/ToolsBoXApp/security) of `ToolsBoXCompany/ToolsBoXApp` |
 
 ## Contributing
 
