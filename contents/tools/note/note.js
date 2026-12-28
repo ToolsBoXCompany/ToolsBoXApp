@@ -8,6 +8,7 @@ const SKIP_DELETE_KEY = "tbxm_notes_skip_delete_confirm";
 const WORD_COUNT_KEY = "tbxm_notes_show_word_count";
 const FOLDERS_ENABLED_KEY = "tbxm_notes_folders_enabled";
 const INCOGNITO_KEY = "tbxm_notes_incognito";
+const LIVE_PREVIEW_KEY = "tbxm_notes_live_preview";
 const INCOGNITO_SESSION_COOKIE = "tbxm_notes_session";
 const TBXM_MAGIC = "TBXM1";
 const TBXM_ENCRYPTED_MAGIC = "TBXM2";
@@ -26,6 +27,7 @@ const elements = {
   editorView: document.getElementById("editor-view"),
   titleInput: document.getElementById("note-title"),
   contentInput: document.getElementById("note-content"),
+  liveContainer: document.getElementById("note-content-live"),
   dateDisplay: document.getElementById("note-date"),
   deleteBtn: document.getElementById("delete-btn"),
   createBtn: document.getElementById("create-btn"),
@@ -36,6 +38,8 @@ const elements = {
   modalCloseBtn: document.getElementById("modal-close-btn"),
   dontShowCheckbox: document.getElementById("modal-dont-show"),
   contextMenu: document.getElementById("context-menu"),
+  editorMenu: document.getElementById("editor-menu"),
+  editorMenuFormat: document.getElementById("editor-menu-format"),
   ctxCreate: document.getElementById("ctx-create"),
   ctxNewFolder: document.getElementById("ctx-new-folder"),
   ctxNewSubfolder: document.getElementById("ctx-new-subfolder"),
@@ -52,6 +56,7 @@ const elements = {
   statusBar: document.getElementById("editor-status"),
   wordCountToggle: document.getElementById("setting-show-word-count"),
   foldersToggle: document.getElementById("setting-enable-folders"),
+  livePreviewToggle: document.getElementById("setting-live-preview"),
   deleteModal: document.getElementById("delete-modal"),
   deleteModalTitle: document.getElementById("delete-modal-title"),
   deleteModalMessage: document.getElementById("delete-modal-message"),
@@ -118,9 +123,12 @@ let skipDeleteConfirm = localStorage.getItem(SKIP_DELETE_KEY) === "true";
 let showWordCount = localStorage.getItem(WORD_COUNT_KEY) !== "false";
 let foldersEnabled = localStorage.getItem(FOLDERS_ENABLED_KEY) !== "false";
 let incognitoMode = localStorage.getItem(INCOGNITO_KEY) === "true";
+let livePreviewEnabled = localStorage.getItem(LIVE_PREVIEW_KEY) === "true";
+let liveEditor = null;
 let locked = false;
 let passwordState = null;
 let persistQueue = Promise.resolve();
+let menuCell = null;
 let passwordPromptSubmit = null;
 let passwordPromptDismissable = true;
 let passwordPromptAttemptId = 0;
@@ -128,20 +136,184 @@ let passwordNextAttemptAt = 0;
 let passwordMigrationOnSuccess = null;
 
 function getContent() {
-  return elements.contentInput.value;
+  return liveEditor ? liveEditor.getValue() : elements.contentInput.value;
 }
 
 function setContent(text) {
-  elements.contentInput.value = text;
+  if (liveEditor) liveEditor.setValue(text, activeNoteId);
+  else elements.contentInput.value = text;
+}
+
+function focusContent() {
+  (liveEditor || elements.contentInput).focus();
+}
+
+function handleContentInput() {
+  scheduleAutoSave();
+  updateWordCount();
+}
+
+function getSelectedText() {
+  if (menuCell) return window.getSelection().toString();
+  if (liveEditor) return liveEditor.getSelection();
+  const { value, selectionStart, selectionEnd } = elements.contentInput;
+  return value.slice(selectionStart, selectionEnd);
+}
+
+function replaceSelectedText(text) {
+  if (liveEditor && !menuCell) {
+    liveEditor.replaceSelection(text);
+    return;
+  }
+  // execCommand keeps the native undo history and lets the table see the change.
+  (menuCell || elements.contentInput).focus();
+  const insert = menuCell ? text.replace(/\s*\n\s*/g, " ") : text;
+  document.execCommand(insert ? "insertText" : "delete", false, insert);
+}
+
+async function runEditAction(action) {
+  if (action === "select-all") {
+    if (liveEditor) liveEditor.selectAll();
+    else {
+      elements.contentInput.focus();
+      elements.contentInput.select();
+    }
+    return;
+  }
+
+  try {
+    if (action === "paste") {
+      const text = await navigator.clipboard.readText();
+      if (text) replaceSelectedText(text);
+      return;
+    }
+    const selected = getSelectedText();
+    if (!selected) return;
+    await navigator.clipboard.writeText(selected);
+    if (action === "cut") replaceSelectedText("");
+  } catch (e) {
+    console.error("Clipboard access failed", e);
+    const key = { cut: "X", copy: "C", paste: "V" }[action];
+    showNotification(`Clipboard blocked. Use Ctrl+${key} instead`);
+  }
+}
+
+function showEditorMenu(e) {
+  // Shift and long-press keep the browser menu, for spelling suggestions and touch selection.
+  if (e.shiftKey || e.pointerType === "touch") return;
+  e.preventDefault();
+  e.stopPropagation();
+  hideContextMenu();
+  menuCell = liveEditor
+    ? e.target.closest(".cm-md-table th:not(.cm-md-table-preview-cell), .cm-md-table td:not(.cm-md-table-preview-cell)")
+    : null;
+  if (menuCell) menuCell.focus();
+  else focusContent();
+
+  elements.editorMenuFormat.hidden = !liveEditor || !!menuCell;
+  if (liveEditor) {
+    elements.editorMenuFormat.querySelectorAll(".format-btn").forEach((button) => {
+      const active = liveEditor.isFormatActive(button.dataset.format);
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+  }
+  const selected = !!getSelectedText();
+  const contexts = menuCell
+    ? ["table", selected && "table-selection"]
+    : [selected ? "selection" : "no-selection"];
+  elements.editorMenu.querySelectorAll("[data-when]").forEach((item) => {
+    item.hidden = !item.dataset.when.split(" ").some((when) => contexts.includes(when));
+  });
+
+  const menu = elements.editorMenu;
+  menu.classList.add("show");
+  const { offsetWidth, offsetHeight } = menu;
+  menu.style.left = Math.max(8, Math.min(e.clientX, window.innerWidth - offsetWidth - 8)) + "px";
+  menu.style.top = Math.max(8, Math.min(e.clientY, window.innerHeight - offsetHeight - 8)) + "px";
+}
+
+function hideEditorMenu() {
+  elements.editorMenu.classList.remove("show");
+}
+
+function setupEditorMenu() {
+  elements.contentInput.addEventListener("contextmenu", showEditorMenu);
+  elements.liveContainer.addEventListener("contextmenu", showEditorMenu);
+
+  // Keeps focus and the selection in the editor while using the menu.
+  elements.editorMenu.addEventListener("mousedown", (e) => e.preventDefault());
+  elements.editorMenu.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  elements.editorMenu.addEventListener("click", (e) => {
+    const item = e.target.closest("[data-format], [data-edit], [data-table]");
+    if (!item) return;
+    hideEditorMenu();
+    if (item.dataset.table) liveEditor.tableAction(menuCell, item.dataset.table);
+    else if (item.dataset.edit) runEditAction(item.dataset.edit);
+    else if (liveEditor) liveEditor.format(item.dataset.format);
+  });
+
+  document.addEventListener("pointerdown", (e) => {
+    if (!elements.editorMenu.contains(e.target)) hideEditorMenu();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Shift") hideEditorMenu();
+  });
+  window.addEventListener("wheel", hideEditorMenu, { passive: true });
+  window.addEventListener("resize", hideEditorMenu);
+  window.addEventListener("blur", hideEditorMenu);
+}
+
+function saveNow() {
+  clearTimeout(saveTimeout);
+  saveTimeout = null;
+  saveCurrentNote();
+  renderList();
+  showNotification("Note saved!");
+}
+
+async function applyLivePreviewState() {
+  if (!livePreviewEnabled) {
+    if (!liveEditor) return;
+    elements.contentInput.value = liveEditor.getValue();
+    liveEditor.destroy();
+    liveEditor = null;
+    elements.liveContainer.hidden = true;
+    elements.contentInput.hidden = false;
+    return;
+  }
+
+  try {
+    const { createLivePreview } = await import("./live-preview.js");
+    if (!livePreviewEnabled || liveEditor) return;
+    liveEditor = createLivePreview({
+      parent: elements.liveContainer,
+      doc: elements.contentInput.value,
+      noteId: activeNoteId,
+      placeholderText: elements.contentInput.placeholder,
+      onChange: handleContentInput,
+      onSave: saveNow,
+    });
+    elements.contentInput.hidden = true;
+    elements.liveContainer.hidden = false;
+  } catch (e) {
+    console.error("Failed to load Markdown Live Preview", e);
+    showNotification("Could not load Markdown Live Preview");
+  }
 }
 
 async function init() {
   handleIncognitoSession();
   setupEventListeners();
+  setupEditorMenu();
   setupSettingsTabs();
   elements.skipDeleteConfirm.checked = skipDeleteConfirm;
   elements.wordCountToggle.checked = showWordCount;
   elements.foldersToggle.checked = foldersEnabled;
+  elements.livePreviewToggle.checked = livePreviewEnabled;
   elements.incognitoToggle.checked = incognitoMode;
   renderPrivacyState();
 
@@ -166,6 +338,7 @@ function finishInit() {
   applyFoldersState();
   applyWordCountVisibility();
   updateWordCount();
+  applyLivePreviewState();
   setupStorageModal();
 }
 
@@ -892,6 +1065,8 @@ function deleteAllNotesAndSettings() {
   elements.skipDeleteConfirm.checked = skipDeleteConfirm;
   elements.wordCountToggle.checked = showWordCount;
   elements.foldersToggle.checked = foldersEnabled;
+  elements.livePreviewToggle.checked = livePreviewEnabled;
+  applyLivePreviewState();
   applyFoldersState();
   renderPrivacyState();
   showEditorEmpty();
@@ -899,17 +1074,20 @@ function deleteAllNotesAndSettings() {
 }
 
 function resetAllSettings() {
-  [SKIP_DELETE_KEY, WORD_COUNT_KEY, FOLDERS_ENABLED_KEY, INCOGNITO_KEY].forEach((key) =>
-    localStorage.removeItem(key)
+  [SKIP_DELETE_KEY, WORD_COUNT_KEY, FOLDERS_ENABLED_KEY, LIVE_PREVIEW_KEY, INCOGNITO_KEY].forEach(
+    (key) => localStorage.removeItem(key)
   );
   skipDeleteConfirm = false;
   showWordCount = true;
   foldersEnabled = true;
+  livePreviewEnabled = false;
   incognitoMode = false;
   elements.skipDeleteConfirm.checked = skipDeleteConfirm;
   elements.wordCountToggle.checked = showWordCount;
   elements.foldersToggle.checked = foldersEnabled;
+  elements.livePreviewToggle.checked = livePreviewEnabled;
   elements.incognitoToggle.checked = incognitoMode;
+  applyLivePreviewState();
   applyFoldersState();
   applyWordCountVisibility();
   showNotification("All settings reset");
@@ -932,6 +1110,7 @@ function buildExportData({ withNotes, withSettings }) {
       skipDeleteConfirm,
       showWordCount,
       foldersEnabled,
+      livePreviewEnabled,
       incognitoMode,
     };
   }
@@ -1090,10 +1269,14 @@ async function applyImport(data, fileEncryption = null) {
     localStorage.setItem(SKIP_DELETE_KEY, skipDeleteConfirm);
     localStorage.setItem(WORD_COUNT_KEY, showWordCount);
     localStorage.setItem(FOLDERS_ENABLED_KEY, foldersEnabled);
+    livePreviewEnabled = s.livePreviewEnabled === true;
+    localStorage.setItem(LIVE_PREVIEW_KEY, livePreviewEnabled);
     setIncognitoMode(s.incognitoMode === true && !isPasswordEnabled());
     elements.skipDeleteConfirm.checked = skipDeleteConfirm;
     elements.wordCountToggle.checked = showWordCount;
     elements.foldersToggle.checked = foldersEnabled;
+    elements.livePreviewToggle.checked = livePreviewEnabled;
+    applyLivePreviewState();
   }
 
   applyFoldersState();
@@ -1518,24 +1701,19 @@ function setupEventListeners() {
   });
 
   elements.titleInput.addEventListener("input", scheduleAutoSave);
-  elements.contentInput.addEventListener("input", scheduleAutoSave);
-  elements.contentInput.addEventListener("input", updateWordCount);
+  elements.contentInput.addEventListener("input", handleContentInput);
 
   elements.titleInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === "Tab") {
       e.preventDefault();
-      elements.contentInput.focus();
+      focusContent();
     }
   });
 
   elements.contentInput.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === "s") {
       e.preventDefault();
-      clearTimeout(saveTimeout);
-      saveTimeout = null;
-      saveCurrentNote();
-      renderList();
-      showNotification("Note saved!");
+      saveNow();
     }
   });
 
@@ -1729,6 +1907,12 @@ function setupEventListeners() {
     foldersEnabled = elements.foldersToggle.checked;
     localStorage.setItem(FOLDERS_ENABLED_KEY, foldersEnabled);
     applyFoldersState();
+  });
+
+  elements.livePreviewToggle.addEventListener("change", () => {
+    livePreviewEnabled = elements.livePreviewToggle.checked;
+    localStorage.setItem(LIVE_PREVIEW_KEY, livePreviewEnabled);
+    applyLivePreviewState();
   });
 
   elements.incognitoToggle.addEventListener("change", () => {
@@ -1936,13 +2120,20 @@ function purgeNotesData() {
   localStorage.removeItem(PRIVACY_KEY);
   passwordState = null;
   enqueueStorageTask(() => {
-    [STORAGE_KEY, FOLDERS_KEY, MODAL_KEY, SKIP_DELETE_KEY, WORD_COUNT_KEY, FOLDERS_ENABLED_KEY].forEach(
-      (key) => localStorage.removeItem(key)
-    );
+    [
+      STORAGE_KEY,
+      FOLDERS_KEY,
+      MODAL_KEY,
+      SKIP_DELETE_KEY,
+      WORD_COUNT_KEY,
+      FOLDERS_ENABLED_KEY,
+      LIVE_PREVIEW_KEY,
+    ].forEach((key) => localStorage.removeItem(key));
   });
   skipDeleteConfirm = false;
   showWordCount = true;
   foldersEnabled = true;
+  livePreviewEnabled = false;
 }
 
 function setIncognitoMode(enabled) {
