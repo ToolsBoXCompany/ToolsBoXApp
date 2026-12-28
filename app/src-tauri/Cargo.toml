@@ -14,7 +14,7 @@ rust-version = "1.94"
 tauri-build = "=2.8.1"
 
 [dependencies]
-tauri = { version = "=2.13.0", features = ["wry", "protocol-asset"] }
+tauri = { version = "=2.13.1", features = ["wry", "protocol-asset"] }
 tauri-plugin-opener = "=2.7.3"
 tauri-plugin-dialog = "=2.9.0"
 
