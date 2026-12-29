@@ -442,6 +442,39 @@ WEB_DIR="$WEB_DIR" python3 - <<'PYEOF'
 import os
 import re
 
+path = os.path.join(os.environ["WEB_DIR"], "index.html")
+if not os.path.isfile(path):
+    print("(skipped) index.html not found in the web copy.")
+    raise SystemExit(0)
+
+with open(path, encoding="utf-8") as f:
+    raw = f.read()
+
+new = re.sub(
+    r'\s*<section\b[^>]*class="[^"]*\bny-home-card\b[^"]*"[^>]*>.*?</section\s*>',
+    "",
+    raw,
+    flags=re.IGNORECASE | re.DOTALL,
+)
+new = re.sub(
+    r'\n?[ \t]*<script\b[^>]*src="[^"]*home-countdown\.js"[^>]*>\s*</script>[ \t]*',
+    "",
+    new,
+    flags=re.IGNORECASE,
+)
+
+if new == raw:
+    print("index: no New Year home card found, nothing to do.")
+else:
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(new)
+    print("index: New Year home card removed.")
+PYEOF
+
+WEB_DIR="$WEB_DIR" python3 - <<'PYEOF'
+import os
+import re
+
 path = os.path.join(os.environ["WEB_DIR"], "ui", "include.js")
 if not os.path.isfile(path):
     print("(skipped) ui/include.js not found in the web copy.")
