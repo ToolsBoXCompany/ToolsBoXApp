@@ -236,6 +236,10 @@
         color: #64748b;
       }
 
+      .cm-md-cell-mark-hidden {
+        display: none;
+      }
+
       .cm-md-heading {
         color: white;
         font-weight: 700;
@@ -393,10 +397,16 @@
 
       .cm-md-table th,
       .cm-md-table td {
+        height: 1.7em;
         white-space: pre-wrap;
         border: 1px solid #334155;
         padding: 0.3rem 0.75rem;
         min-width: 3rem;
+      }
+
+      .cm-md-table th:empty::before,
+      .cm-md-table td:empty::before {
+        content: "\200B";
       }
 
       .cm-md-table th {
@@ -1575,35 +1585,39 @@
                 <span class="toggle-slider"></span>
               </label>
             </div>
-            <div class="setting-card">
-              <div class="setting-card-info">
-                <div class="setting-card-title">Show word count</div>
-                <div class="setting-card-desc">Display word, character and reading time stats below the editor</div>
+            <div class="setting-card setting-card-stack">
+              <div class="setting-card-row">
+                <div class="setting-card-info">
+                  <div class="setting-card-title">Show word count</div>
+                  <div class="setting-card-desc">Display word, character and reading time stats below the editor</div>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="setting-show-word-count" />
+                  <span class="toggle-slider"></span>
+                </label>
               </div>
-              <label class="toggle-switch">
-                <input type="checkbox" id="setting-show-word-count" />
-                <span class="toggle-slider"></span>
-              </label>
-            </div>
-            <div class="setting-card">
-              <div class="setting-card-info">
-                <div class="setting-card-title">Enable folders</div>
-                <div class="setting-card-desc">Organize notes into folders in the sidebar</div>
+              <div class="setting-card-separator"></div>
+              <div class="setting-card-row">
+                <div class="setting-card-info">
+                  <div class="setting-card-title">Enable folders</div>
+                  <div class="setting-card-desc">Organize notes into folders in the sidebar</div>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="setting-enable-folders" />
+                  <span class="toggle-slider"></span>
+                </label>
               </div>
-              <label class="toggle-switch">
-                <input type="checkbox" id="setting-enable-folders" />
-                <span class="toggle-slider"></span>
-              </label>
-            </div>
-            <div class="setting-card">
-              <div class="setting-card-info">
-                <div class="setting-card-title">Markdown Live Preview <span class="beta-badge">BETA</span></div>
-                <div class="setting-card-desc">Format Markdown as you type. This feature is still in beta and may not work as expected. When off, notes are plain text</div>
+              <div class="setting-card-separator"></div>
+              <div class="setting-card-row">
+                <div class="setting-card-info">
+                  <div class="setting-card-title">Markdown Live Preview <span class="beta-badge">BETA</span></div>
+                  <div class="setting-card-desc">Format Markdown as you type. This feature is still in beta and may not work as expected. When off, notes are plain text</div>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="setting-live-preview" />
+                  <span class="toggle-slider"></span>
+                </label>
               </div>
-              <label class="toggle-switch">
-                <input type="checkbox" id="setting-live-preview" />
-                <span class="toggle-slider"></span>
-              </label>
             </div>
           </div>
           <div class="settings-pane" data-pane="privacy">
