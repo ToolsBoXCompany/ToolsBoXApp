@@ -601,7 +601,7 @@ jobs:
           rm -f "$OUTPUT_FILE"
 
       - name: Publish the ${{ needs.check.outputs.tag }} release (GitHub)
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.check.outputs.tag }}
           name: ${{ needs.check.outputs.tag }}
