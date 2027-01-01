@@ -29,6 +29,7 @@
         day: { one: "day", other: "days" },
         hour: { one: "hour", other: "hours" },
         minute: { one: "minute", other: "minutes" },
+        second: { one: "second", other: "seconds" },
       },
       calendarSummary: "New Year's Day {year}",
       calendarDescription:
@@ -58,6 +59,7 @@
         day: { one: "jour", other: "jours" },
         hour: { one: "heure", other: "heures" },
         minute: { one: "minute", other: "minutes" },
+        second: { one: "seconde", other: "secondes" },
       },
       calendarSummary: "Jour de l’an {year}",
       calendarDescription:
@@ -87,6 +89,7 @@
         day: { one: "día", other: "días" },
         hour: { one: "hora", other: "horas" },
         minute: { one: "minuto", other: "minutos" },
+        second: { one: "segundo", other: "segundos" },
       },
       calendarSummary: "Año Nuevo {year}",
       calendarDescription:
@@ -116,6 +119,7 @@
         day: { one: "dia", other: "dias" },
         hour: { one: "hora", other: "horas" },
         minute: { one: "minuto", other: "minutos" },
+        second: { one: "segundo", other: "segundos" },
       },
       calendarSummary: "Ano Novo {year}",
       calendarDescription:
@@ -145,6 +149,7 @@
         day: { other: "gün" },
         hour: { other: "saat" },
         minute: { other: "dakika" },
+        second: { other: "saniye" },
       },
       calendarSummary: "Yeni Yıl {year}",
       calendarDescription:
@@ -174,6 +179,7 @@
         day: { other: "hari" },
         hour: { other: "jam" },
         minute: { other: "menit" },
+        second: { other: "detik" },
       },
       calendarSummary: "Tahun Baru {year}",
       calendarDescription:
@@ -208,6 +214,12 @@
           many: "минут",
           other: "минуты",
         },
+        second: {
+          one: "секунда",
+          few: "секунды",
+          many: "секунд",
+          other: "секунды",
+        },
       },
       calendarSummary: "Новый год {year}",
       calendarDescription:
@@ -236,6 +248,7 @@
         day: { other: "天" },
         hour: { other: "小时" },
         minute: { other: "分钟" },
+        second: { other: "秒" },
       },
       calendarSummary: "{year} 年元旦",
       calendarDescription:
@@ -379,6 +392,13 @@
     return plural(m, "minute");
   }
 
+  function formatStaticRemaining(d, h, m, s) {
+    if (d > 0) return plural(d, "day");
+    if (h > 0) return plural(h, "hour");
+    if (m > 0) return plural(m, "minute");
+    return plural(s, "second");
+  }
+
   function formatDay(d) {
     try {
       return d.toLocaleDateString(i18n.locale, {
@@ -452,7 +472,11 @@
   }
 
   function countWeekdays(now, target) {
-    var cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var cursor = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 1,
+    );
     var count = 0;
     while (cursor.getTime() < target.getTime()) {
       var day = cursor.getDay();
@@ -489,7 +513,7 @@
     setTextById("ny-metric-seconds", formatNumber(totalSeconds));
     setTextById(
       "ny-metric-sleeps",
-      formatNumber(Math.ceil(nextDiff / DAY_MS)),
+      formatNumber(Math.floor(nextDiff / DAY_MS)),
     );
     setTextById(
       "ny-metric-weekdays",
@@ -564,7 +588,7 @@
         formatTemplate(i18n.staticCountdown, {
           year: state.yearEnd.getFullYear(),
           date: newYearDate,
-          remaining: plural(d, "day"),
+          remaining: formatStaticRemaining(d, h, m, s),
         }),
       );
     }
@@ -613,6 +637,7 @@
     function setFullscreen(on) {
       card.classList.toggle("ny-fullscreen", on);
       fullscreenBtn.innerHTML = on ? ICON_COMPRESS : ICON_EXPAND;
+      window.dispatchEvent(new Event("ny-fullscreen-change"));
     }
 
     fullscreenBtn.addEventListener("click", function () {
@@ -644,6 +669,305 @@
     document.addEventListener("fullscreenchange", syncFullscreen);
     document.addEventListener("webkitfullscreenchange", syncFullscreen);
   }
+
+  /* ---------- Fireworks background ---------- */
+
+  function isFireworksPeriod(now) {
+    var month = now.getMonth();
+    var day = now.getDate();
+    return (month === 11 && day >= 30) || (month === 0 && day <= 2);
+  }
+
+  function startFireworks() {
+    if (!isFireworksPeriod(new Date())) return;
+    if (
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    var canvas = document.createElement("canvas");
+    canvas.className = "ny-fireworks";
+    canvas.setAttribute("aria-hidden", "true");
+    var cardEl = document.getElementById("ny-card");
+    (cardEl || document.body).appendChild(canvas);
+    var ctx = canvas.getContext && canvas.getContext("2d");
+    if (!ctx) {
+      canvas.remove();
+      return;
+    }
+
+    var COLORS = [
+      "#60a5fa",
+      "#a78bfa",
+      "#f472b6",
+      "#fbbf24",
+      "#34d399",
+      "#22d3ee",
+      "#f8fafc",
+    ];
+    var DRAG = 1.6;
+    var GRAVITY = 45;
+    var TRAIL_LENGTH = 10;
+    var width = 0;
+    var height = 0;
+    var dpr = 1;
+    var bursts = [];
+    var spawnTimer = 0;
+    var nextSpawn = 250;
+    var lastTime = 0;
+    var lastScrollX = window.scrollX || window.pageXOffset || 0;
+    var lastScrollY = window.scrollY || window.pageYOffset || 0;
+
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function shiftBurstsForScroll() {
+      var scrollX = window.scrollX || window.pageXOffset || 0;
+      var scrollY = window.scrollY || window.pageYOffset || 0;
+      var dx = scrollX - lastScrollX;
+      var dy = scrollY - lastScrollY;
+      lastScrollX = scrollX;
+      lastScrollY = scrollY;
+      if (!dx && !dy) return;
+      for (var b = 0; b < bursts.length; b += 1) {
+        var burst = bursts[b];
+        burst.x -= dx;
+        burst.y -= dy;
+        for (var p = 0; p < burst.particles.length; p += 1) {
+          var particle = burst.particles[p];
+          particle.x -= dx;
+          particle.y -= dy;
+          for (var t = 0; t < particle.trail.length; t += 1) {
+            particle.trail[t].x -= dx;
+            particle.trail[t].y -= dy;
+          }
+        }
+      }
+    }
+
+    function getOccluders() {
+      var rects = [];
+      if (
+        document.querySelector &&
+        document.querySelector(".ny-card.ny-fullscreen")
+      ) {
+        return rects;
+      }
+      var nodes = document.querySelectorAll(
+        ".ny-card, .ny-summary, .ny-metrics-section, .ny-info, .footer, #footer-placeholder",
+      );
+      for (var i = 0; i < nodes.length; i += 1) {
+        var r = nodes[i].getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          rects.push({
+            left: r.left,
+            right: r.right,
+            top: r.top,
+            bottom: r.bottom,
+          });
+        }
+      }
+      return rects;
+    }
+
+    function availableRadius(x, y, rects) {
+      var margin = 8;
+      var free = Math.min(
+        x - margin,
+        width - x - margin,
+        y - margin,
+        height - y - margin,
+      );
+      if (free <= 0) return 0;
+      for (var i = 0; i < rects.length; i += 1) {
+        var r = rects[i];
+        var dx = Math.max(r.left - x, 0, x - r.right);
+        var dy = Math.max(r.top - y, 0, y - r.bottom);
+        if (dx === 0 && dy === 0) return 0;
+        var dist = Math.sqrt(dx * dx + dy * dy) - margin;
+        if (dist < free) free = dist;
+      }
+      return free;
+    }
+
+    function pickBurstSpot() {
+      var rects = getOccluders();
+      var isFullscreen = !!(
+        document.querySelector &&
+        document.querySelector(".ny-card.ny-fullscreen")
+      );
+      var minRadius = isFullscreen ? 68 : 44;
+      var maxRadius = isFullscreen
+        ? Math.max(90, Math.min(width, height) * 0.17)
+        : Math.max(60, Math.min(width, height) * 0.11);
+      var best = null;
+      for (var attempt = 0; attempt < 50; attempt += 1) {
+        var x = width * (0.06 + Math.random() * 0.88);
+        var y = height * (0.08 + Math.random() * 0.84);
+        var avail = availableRadius(x, y, rects);
+        if (avail <= 24) continue;
+        if (!best || avail > best.avail) {
+          best = { x: x, y: y, avail: avail };
+        }
+        var target =
+          minRadius + Math.random() * Math.max(0, maxRadius - minRadius);
+        if (avail >= target * 1.15 + 20) {
+          return { x: x, y: y, radius: target };
+        }
+      }
+      if (best) {
+        return {
+          x: best.x,
+          y: best.y,
+          radius: Math.max(18, Math.min(maxRadius, (best.avail - 20) / 1.15)),
+        };
+      }
+      return null;
+    }
+
+    function spawnBurst() {
+      var spot = pickBurstSpot();
+      if (!spot) return;
+      var count = 6 + Math.floor(Math.random() * 3);
+      var ox = spot.x;
+      var oy = spot.y;
+      var color = COLORS[Math.floor(Math.random() * COLORS.length)];
+      var radius = spot.radius;
+      var particles = [];
+      var startAngle = Math.random() * Math.PI * 2;
+      for (var i = 0; i < count; i += 1) {
+        var angle =
+          startAngle +
+          (Math.PI * 2 * i) / count +
+          (Math.random() - 0.5) * 0.3;
+        var speed = radius * DRAG * (0.75 + Math.random() * 0.35);
+        particles.push({
+          x: ox,
+          y: oy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          color: color,
+          width: 1.4 + Math.random() * 0.9,
+          life: 0,
+          ttl: 1.2 + Math.random() * 0.7,
+          trail: [{ x: ox, y: oy }],
+        });
+      }
+      bursts.push({
+        particles: particles,
+        life: 0,
+        x: ox,
+        y: oy,
+        reach: radius * 1.4 + 50,
+      });
+    }
+
+    function frame(timestamp) {
+      if (!lastTime) lastTime = timestamp;
+      var dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+      lastTime = timestamp;
+
+      spawnTimer += dt * 1000;
+      if (spawnTimer >= nextSpawn) {
+        spawnTimer = 0;
+        nextSpawn = 220 + Math.random() * 500;
+        if (bursts.length < 12) spawnBurst();
+      }
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      for (var b = bursts.length - 1; b >= 0; b -= 1) {
+        var burst = bursts[b];
+        burst.life += dt;
+        if (
+          !burst.particles.length ||
+          burst.x + burst.reach < 0 ||
+          burst.x - burst.reach > width ||
+          burst.y + burst.reach < 0 ||
+          burst.y - burst.reach > height
+        ) {
+          bursts.splice(b, 1);
+          continue;
+        }
+        for (var p = burst.particles.length - 1; p >= 0; p -= 1) {
+          var particle = burst.particles[p];
+          particle.life += dt;
+          if (particle.life >= particle.ttl) {
+            burst.particles.splice(p, 1);
+            continue;
+          }
+          var drag = Math.exp(-DRAG * dt);
+          particle.vx *= drag;
+          particle.vy = particle.vy * drag + GRAVITY * dt;
+          particle.x += particle.vx * dt;
+          particle.y += particle.vy * dt;
+          particle.trail.push({ x: particle.x, y: particle.y });
+          if (particle.trail.length > TRAIL_LENGTH) {
+            particle.trail.shift();
+          }
+
+          var t = particle.life / particle.ttl;
+          var fade = t > 0.5 ? Math.max(0, (1 - t) / 0.5) : 1;
+          var alpha = fade * (0.65 + 0.35 * (1 - t));
+          var trail = particle.trail;
+
+          if (trail.length > 1) {
+            ctx.beginPath();
+            ctx.moveTo(trail[0].x, trail[0].y);
+            for (var k = 1; k < trail.length; k += 1) {
+              ctx.lineTo(trail[k].x, trail[k].y);
+            }
+            ctx.strokeStyle = particle.color;
+            ctx.globalAlpha = alpha * 0.16;
+            ctx.lineWidth = particle.width * 3.5;
+            ctx.stroke();
+            ctx.globalAlpha = alpha;
+            ctx.lineWidth = particle.width;
+            ctx.stroke();
+          }
+
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = particle.color;
+          ctx.beginPath();
+          ctx.arc(particle.x, particle.y, particle.width * 0.85, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+      window.requestAnimationFrame(frame);
+    }
+
+    resize();
+    spawnBurst();
+    spawnBurst();
+    window.addEventListener("resize", function () {
+      resize();
+      bursts = [];
+    });
+    window.addEventListener("scroll", shiftBurstsForScroll, {
+      passive: true,
+    });
+    window.addEventListener("ny-fullscreen-change", function () {
+      bursts = [];
+      if (cardEl && cardEl.classList.contains("ny-fullscreen")) {
+        spawnBurst();
+        spawnBurst();
+      }
+    });
+    window.requestAnimationFrame(frame);
+  }
+
+  startFireworks();
 
   /* ---------- Calendar ---------- */
 
