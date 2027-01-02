@@ -373,6 +373,10 @@ h1 {
   background: var(--card-bg);
 }
 
+.home-container > .ny-home-card[hidden] {
+  display: none;
+}
+
 .ny-home-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -1606,9 +1610,7 @@ canvas {
 
 @media (max-width: 768px) {
   .suggestions-panel {
-    margin: 1rem auto 3rem;
-    padding: 1.5rem;
-    border-radius: 1.25rem;
+    display: none;
   }
 
   .suggestions-title {
